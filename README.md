@@ -3,7 +3,7 @@
 Died and pulled the next pack without your pet? Meio Pets pulses the pet frame when it's
 low, tells you when it dies and reminds you when it isn't back.
 
-For WoW Forever.
+For WoW Forever. Does one job: watches your pet.
 
 ![A Voidwalker at 22% health in a fight, under the player frame: before, only the pet frame;
 with Meio Pets, a red pulse around it](docs/before-after.png)
@@ -35,7 +35,7 @@ so you heal it or pull it back in time.
 In a fight the game hides pet health from addons, so low health then pulses without a
 sound.
 
-Settings: Esc > Options > AddOns > MeioPets, or `/meiopets`.
+Settings: Esc > Options > AddOns > MeioPets, or `/meiopets`. New extras start off.
 
 - `/meiopets test`: show the warnings now
 - `/meiopets at <percent>`: warn under this much pet health, 10 to 80
