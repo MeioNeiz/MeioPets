@@ -28,7 +28,8 @@ so you heal it or pull it back in time.
   and a warning when your Succubus has Lesser Invisibility on autocast (on Forever a mob it
   hits first from invisibility evades)
 - Off at first, in the settings: Growl, Torment or Suffering on autocast in a group with a
-  tank; a feed button and key; a low food warning
+  tank; a feed button and key; a low food warning; warlocks pick a demon for solo play and
+  one for groups, and get a line when another is out
 - A sound with each warning, four to pick from; each warning can be turned off
 
 In a fight the game hides pet health from addons, so low health then pulses without a

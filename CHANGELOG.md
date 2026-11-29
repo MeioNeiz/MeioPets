@@ -1,5 +1,11 @@
 # Meio Pets
 
+## 1.2.0
+
+- Warlocks: pick the demon you want out for solo play and the one for groups (Settings, or
+  `/meiopets demon solo voidwalker`, `/meiopets demon group imp`); a gold line when another
+  demon is out. Off at first
+
 ## 1.1.0
 
 - Pet mode warning: a line when your pet is on Aggressive in a dungeon (with a sound) or on

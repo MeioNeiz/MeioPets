@@ -81,6 +81,23 @@ local function Register()
             .. "(Enslave) Demon: a gold line 15 seconds before it breaks free, and a sound and an "
             .. "orange line 3 seconds before. It can break sooner; then MeioPets says it broke "
             .. "free. /meiopets enslave on||off")
+        Checkbox("demon", "Demon warning", "When the demon out isn't the one you picked below "
+            .. "for solo play or for groups: a gold line, once, until you summon the right one or "
+            .. "the place changes. Off at first. /meiopets demon on||off")
+        local function DemonDropdown(key, name, tip)
+            local setting = Settings.RegisterAddOnSetting(category, "MEIOPETS_" .. key:upper(),
+                key, db, Settings.VarType.String, name, "any")
+            Settings.CreateDropdown(category, setting, function()
+                local c = Settings.CreateControlTextContainer()
+                c:Add("any", "Any")
+                for _, d in ipairs(ns.DEMONS) do c:Add(d.key, ns.DemonName(d.key)) end
+                return c:GetData()
+            end, tip)
+        end
+        DemonDropdown("demonSolo", "Solo demon", "The demon you want out when you're not in a "
+            .. "group. /meiopets demon solo <demon>")
+        DemonDropdown("demonGroup", "Group demon", "The demon you want out in a party or raid. "
+            .. "/meiopets demon group <demon>")
     end
 
     if select(2, UnitClass("player")) == "HUNTER" then

@@ -6,7 +6,8 @@
 -- dungeon or Passive while solo: one line, until the mode or the place changes. Growl (or a
 -- Voidwalker's Torment) on autocast in a group with a tank, or off while solo: the same.
 -- A demon held by Subjugate (Enslave) Demon: a line 15 s and 3 s before it breaks free. A
--- hunter levels with the pet out and it lags 2 or more behind: one line saying so.
+-- hunter levels with the pet out and it lags 2 or more behind: one line saying so. A
+-- warlock who picked a demon for solo or group play (off at first): a line when another is out.
 --
 -- Pet health is a secret value in combat on this client (UnitHealth SecretReturns, the
 -- Combat addon restriction). Lua can't compare a secret, so no sound then: the pulse's
@@ -35,7 +36,8 @@ for _, s in ipairs(ns.SOUNDS) do SOUND[s.key] = s end
 
 local DEFAULTS = { at = 35, flash = true, sound = true, soundName = "raid", died = true,
     nopet = true, feed = true, feedbutton = false, food = false, mode = true,
-    growl = false, invis = true, enslave = true, petlevel = true }
+    growl = false, invis = true, enslave = true, petlevel = true,
+    demon = false, demonSolo = "any", demonGroup = "any" }
 ns.DEFAULTS = DEFAULTS
 
 local HUNTER_SPELLS = { 883, 982 } -- Call Pet, Revive Pet
@@ -83,6 +85,7 @@ local stableOpen = false -- a hunter swapping or stabling pets
 local fed = {} -- { name, level }: the lowest happiness warned about for this pet
 local foodWarned -- the pet the low food line last went to, until stocked up again
 local modeWarned -- the wrong mode last warned about, until it is put right
+local demonWarned -- "place:demon" last warned about
 local modeTimer
 local castWarned = {} -- kind ("taunt", "aoe", "invis") -> "on" or "off" as last warned about
 local fight -- this fight's { readable, secret }, once a pet was seen in it
@@ -794,12 +797,74 @@ local function CheckTaunt()
     end
 end
 
+---------------------------------------------------------------------------
+-- Wrong demon (warlocks pick one for solo and one for groups)
+---------------------------------------------------------------------------
+-- creature family IDs (UnitCreatureFamily's 2nd return), English names as a fallback
+ns.DEMONS = {
+    { key = "imp", id = 23, name = "Imp", spell = 688 },
+    { key = "voidwalker", id = 16, name = "Voidwalker", spell = 697 },
+    { key = "succubus", id = 17, name = "Succubus", spell = 712 },
+    { key = "felhunter", id = 15, name = "Felhunter", spell = 691 },
+}
+local DEMON = {}
+for _, d in ipairs(ns.DEMONS) do DEMON[d.key] = d end
+
+function ns.DemonName(key)
+    local d = DEMON[key]
+    if not d then return "any demon" end
+    local spell = C_Spell.GetSpellName(d.spell)
+    -- "Summon Imp" in this client's language; the family name is the part after the verb
+    return spell and spell:match("^%S+%s+(.+)$") or d.name
+end
+
+local function DemonOut()
+    if not UnitCreatureFamily then return end
+    local name, id = UnitCreatureFamily("pet")
+    for _, d in ipairs(ns.DEMONS) do
+        if Readable(id) and id == d.id or Readable(name) and name == d.name then return d.key end
+    end
+end
+ns.DemonOut = DemonOut
+
+-- the picked demon for where you are, and the one out when it differs
+local function WrongDemon()
+    if class ~= "WARLOCK" or enslaved then return end
+    local place = IsInGroup() and "group" or "solo"
+    local want = place == "group" and db.demonGroup or db.demonSolo
+    if not DEMON[want] then return end
+    local out = DemonOut()
+    if out and out ~= want then return place, want, out end
+end
+
+local function CheckDemon()
+    if not (ns.Active() and db.demon) then return end
+    if not UnitExists("pet") or UnitIsDead("pet") then return end
+    local place, want, out = WrongDemon()
+    if not place then
+        demonWarned = nil
+        return
+    end
+    local key = place .. ":" .. out
+    if key == demonWarned then return end
+    if InCombat() or UnitIsDeadOrGhost("player") or IsMounted() or UnitOnTaxi("player") then
+        return
+    end
+    demonWarned = key
+    ShowText(("%s is out - you picked %s for %s"):format(ns.DemonName(out), ns.DemonName(want),
+        place == "group" and "groups" or "solo play"), 1, 0.82, 0)
+    return true
+end
+
 -- the pet bar reads Passive for a moment after a dismount or a new pet: check once it settles.
 -- Mode first: when both are wrong the taunt line follows it.
 local function SoonCheckMode()
     if modeTimer then modeTimer:Cancel() end
     modeTimer = C_Timer.NewTimer(NO_PET_DELAY, function()
-        if CheckMode() then C_Timer.After(TEXT_HOLD + 1, CheckTaunt) else CheckTaunt() end
+        local function ModeThenTaunt()
+            if CheckMode() then C_Timer.After(TEXT_HOLD + 1, CheckTaunt) else CheckTaunt() end
+        end
+        if CheckDemon() then C_Timer.After(TEXT_HOLD + 1, ModeThenTaunt) else ModeThenTaunt() end
     end)
 end
 
@@ -1019,6 +1084,8 @@ ns.TOGGLES = {
         .. "(mobs evade its first hit on Forever)", warlock = true },
     { key = "enslave", what = "says 15 s and 3 s before your subjugated demon breaks free",
         warlock = true },
+    { key = "demon", what = "says when the demon out isn't the one you picked for solo or "
+        .. "groups (/meiopets demon solo||group <demon>)", warlock = true },
     { key = "feed", what = "feed reminder when your pet isn't happy", hunter = true },
     { key = "feedbutton", what = "feed button with the reminder, and the feed key",
         hunter = true },
@@ -1095,6 +1162,10 @@ local function Status()
         local left = enslaved and enslaveEnd and math.max(0, enslaveEnd - GetTime())
         print(("  %s countdown %s%s."):format(EnslaveName(), OnOff(db.enslave), left
             and ("; your demon is held about %d s more"):format(left) or ""))
+        local out = UnitExists("pet") and DemonOut()
+        print(("  Demon warning %s: solo %s, in a group %s; %s now."):format(OnOff(db.demon),
+            ns.DemonName(db.demonSolo), ns.DemonName(db.demonGroup),
+            out and ns.DemonName(out) .. " is out" or "no demon we know is out"))
     end
     local f = ns.fight
     if not f then
@@ -1158,11 +1229,35 @@ SlashCmdList.MEIOPETS = function(msg)
         db.soundName = rest
         PlayAlert()
         Say("sound: " .. SOUND[rest].name:lower())
+    elseif word == "demon" and (rest:match("^solo") or rest:match("^group")) then
+        local place, pick = rest:match("^(%a+)%s*(%a*)$")
+        place = place == "groups" and "group" or place
+        if (place ~= "solo" and place ~= "group") or not (DEMON[pick] or pick == "any") then
+            local keys = {}
+            for _, d in ipairs(ns.DEMONS) do keys[#keys + 1] = d.key end
+            Say(("pick one, as in %s: %s or any"):format(Cmd("demon group imp"),
+                table.concat(keys, ", ")))
+            return
+        end
+        db[place == "group" and "demonGroup" or "demonSolo"] = pick
+        if pick ~= "any" then db.demon = true end
+        demonWarned = nil
+        SoonCheckMode()
+        Say(("%s: %s; demon warning %s"):format(place == "group" and "in a group" or "solo",
+            ns.DemonName(pick), OnOff(db.demon)))
     elseif TOGGLE[word] and (rest == "" or rest == "on" or rest == "off") then
         if rest == "" then db[word] = not db[word] else db[word] = rest == "on" end
         if word == "flash" and not db.flash then StopPulse() end
         if word == "feed" and not db.feed then HideFeedButton() end
         if word == "feedbutton" then ArmFeed() end
+        if word == "demon" then
+            demonWarned = nil
+            SoonCheckMode()
+            if db.demon and db.demonSolo == "any" and db.demonGroup == "any" then
+                Say("pick your demons: " .. Cmd("demon solo voidwalker") .. ", "
+                    .. Cmd("demon group imp"))
+            end
+        end
         Say(TOGGLE[word].what .. " " .. OnOff(db[word]))
     else
         Say(('unknown command "%s"'):format(msg))
