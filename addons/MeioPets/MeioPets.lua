@@ -810,19 +810,28 @@ ns.DEMONS = {
 local DEMON = {}
 for _, d in ipairs(ns.DEMONS) do DEMON[d.key] = d end
 
+-- family names this client printed for a demon while it was out, by family ID
+local seenName = {}
+
+-- the family name in the client's language: the spell name's word order varies
+-- ("Wichtel beschwören", "임프 소환"), so never cut it from "Summon Imp"
 function ns.DemonName(key)
     local d = DEMON[key]
     if not d then return "any demon" end
-    local spell = C_Spell.GetSpellName(d.spell)
-    -- "Summon Imp" in this client's language; the family name is the part after the verb
-    return spell and spell:match("^%S+%s+(.+)$") or d.name
+    local info = C_CreatureInfo and C_CreatureInfo.GetCreatureFamilyInfo
+        and C_CreatureInfo.GetCreatureFamilyInfo(d.id)
+    if info and Readable(info.name) and info.name ~= "" then return info.name end
+    return seenName[d.id] or d.name
 end
 
 local function DemonOut()
     if not UnitCreatureFamily then return end
     local name, id = UnitCreatureFamily("pet")
     for _, d in ipairs(ns.DEMONS) do
-        if Readable(id) and id == d.id or Readable(name) and name == d.name then return d.key end
+        if Readable(id) and id == d.id or Readable(name) and name == d.name then
+            if Readable(id) and Readable(name) and id == d.id then seenName[id] = name end
+            return d.key
+        end
     end
 end
 ns.DemonOut = DemonOut

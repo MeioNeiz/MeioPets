@@ -1,5 +1,10 @@
 # Meio Pets
 
+## 1.2.1
+
+- Non-English clients: the wrong-demon line and the demon picker name the demon properly
+  (it showed part of the summon spell, such as "beschwören")
+
 ## 1.2.0
 
 - Warlocks: pick the demon you want out for solo play and the one for groups (Settings, or
