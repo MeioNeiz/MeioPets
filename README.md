@@ -25,7 +25,8 @@ so you heal it or pull it back in time.
 - Hunters: a reminder to feed when your pet drops below happy, and a line when you level
   and your pet is 2 or more levels behind
 - Warlocks: a line 15 seconds and a sound 3 seconds before a subjugated demon breaks free,
-  and a warning when your Succubus has Lesser Invisibility on autocast (on Forever a mob it
+  unless MeioPlates gives its five-second warning instead. You also get a warning
+  when your Succubus has Lesser Invisibility on autocast (on Forever a mob it
   hits first from invisibility evades)
 - Off at first, in the settings: Growl, Torment or Suffering on autocast in a group with a
   tank; a feed button and key; a low food warning; warlocks pick a demon for solo play and

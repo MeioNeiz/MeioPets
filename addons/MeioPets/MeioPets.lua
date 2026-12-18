@@ -904,6 +904,14 @@ local function StopEnslave()
     enslaveEnd = nil
 end
 
+-- MeioPlates' crowd control option warns 5 s before Subjugate ends, with a raid warning
+-- sound: with it on, our 3 s line would be a second alarm for the same moment
+local function PlatesWarnSubjugate()
+    local loaded = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("MeioPlates")
+    local p = MeioPlatesDB
+    return loaded and type(p) == "table" and p.enabled ~= false and p.cc ~= false
+end
+
 local function EnslaveTick()
     if not enslaved then
         -- the cast's event can come before UNIT_PET: wait for the pet a moment
@@ -916,11 +924,14 @@ local function EnslaveTick()
     if left <= 0 then return end
     for i, at in ipairs(ENSLAVE_SAY) do
         local next = ENSLAVE_SAY[i + 1]
-        if left <= at and not enslaveSaid[at] and not (next and left <= next) then
+        local last = at == ENSLAVE_SAY[#ENSLAVE_SAY]
+        if last and left <= at and PlatesWarnSubjugate() then
+            enslaveSaid[at] = true
+        elseif left <= at and not enslaveSaid[at] and not (next and left <= next) then
             enslaveSaid[at] = true
             local name = UnitName("pet")
             name = Readable(name) and name or petName or "Your demon"
-            if at == ENSLAVE_SAY[#ENSLAVE_SAY] then
+            if last then
                 PlayAlert()
                 ShowText(("%s breaks free in %d s"):format(name, at), 1, 0.45, 0.1)
             else

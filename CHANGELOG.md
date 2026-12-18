@@ -1,5 +1,9 @@
 # Meio Pets
 
+## 1.2.2
+
+- Skip the final Subjugate alarm when MeioPlates already warns you.
+
 ## 1.2.1
 
 - Non-English clients: the wrong-demon line and the demon picker name the demon properly

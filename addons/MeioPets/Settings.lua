@@ -79,7 +79,8 @@ local function Register()
             .. "/meiopets invis on||off")
         Checkbox("enslave", "Subjugate timer", "A demon you hold with Subjugate "
             .. "(Enslave) Demon: a gold line 15 seconds before it breaks free, and a sound and an "
-            .. "orange line 3 seconds before. It can break sooner; then MeioPets says it broke "
+            .. "orange line 3 seconds before (MeioPlates' 5 second warning instead, when its "
+            .. "crowd control option is on). It can break sooner; then MeioPets says it broke "
             .. "free. /meiopets enslave on||off")
         Checkbox("demon", "Demon warning", "When the demon out isn't the one you picked below "
             .. "for solo play or for groups: a gold line, once, until you summon the right one or "
