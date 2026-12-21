@@ -340,7 +340,7 @@ local function CheckPet()
         if not petAlive then
             armed = true
             enslaved = GetTime() - enslaveAt < 3
-            if enslaved then ns.StartEnslave() end
+            if enslaved then ns.StartEnslave(enslaveAt) end
         end
         petAlive, lostPet = true, false
         local name = UnitName("pet")
@@ -904,12 +904,11 @@ local function StopEnslave()
     enslaveEnd = nil
 end
 
--- MeioPlates' crowd control option warns 5 s before Subjugate ends, with a raid warning
--- sound: with it on, our 3 s line would be a second alarm for the same moment
+-- Settings alone cannot tell us whether Plates saw this cast or warned for it.
 local function PlatesWarnSubjugate()
-    local loaded = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("MeioPlates")
-    local p = MeioPlatesDB
-    return loaded and type(p) == "table" and p.enabled ~= false and p.cc ~= false
+    local api = _G.MeioPlates
+    return type(api) == "table" and type(api.WarnedSubjugate) == "function"
+        and api.WarnedSubjugate(enslaveEnd)
 end
 
 local function EnslaveTick()
@@ -933,10 +932,10 @@ local function EnslaveTick()
             name = Readable(name) and name or petName or "Your demon"
             if last then
                 PlayAlert()
-                ShowText(("%s breaks free in %d s"):format(name, at), 1, 0.45, 0.1)
+                ShowText(("%s breaks free in %d s"):format(name, math.ceil(left)), 1, 0.45, 0.1)
             else
-                ShowText(("%s breaks free in %d s - %s again"):format(name, at, EnslaveName()),
-                    1, 0.82, 0)
+                ShowText(("%s breaks free in %d s - %s again"):format(name, math.ceil(left),
+                    EnslaveName()), 1, 0.82, 0)
             end
         elseif left <= at then
             enslaveSaid[at] = true
@@ -944,8 +943,8 @@ local function EnslaveTick()
     end
 end
 
-function ns.StartEnslave()
-    enslaveEnd, enslaveSaid = GetTime() + ENSLAVE_TIME, {}
+function ns.StartEnslave(castAt)
+    enslaveEnd, enslaveSaid = (castAt or GetTime()) + ENSLAVE_TIME, {}
     if not enslaveTicker then enslaveTicker = C_Timer.NewTicker(0.5, EnslaveTick) end
 end
 

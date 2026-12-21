@@ -1,5 +1,12 @@
 # Meio Pets
 
+## 1.2.3
+
+- Fixed: with Meio Nameplates on, the last Subjugate Demon warning could be missing, for
+  example after a reload. Meio Pets now stays quiet only when Meio Nameplates did warn you
+- Fixed: after a reload late in the hold, the warning gives the seconds really left
+- With Meio Nameplates 1.2.0 or older you get both warnings: update it to 1.2.1 as well
+
 ## 1.2.2
 
 - Skip the final Subjugate alarm when MeioPlates already warns you.
